@@ -30,7 +30,7 @@ cmake .. ^
  -DLIBCZI_BUILD_UNITTESTS=OFF ^
  -DLIBCZI_BUILD_PREFER_EXTERNALPACKAGE_RAPIDJSON=OFF ^
  -DLIBCZI_BUILD_LIBCZIAPI=ON ^
- -DLIBCZI_DESTINATION_FOLDER_LIBCZIAPI=%ORIGINAL_DIR%\..\dotnet\LibCZI_Net\runtimes\win-x64\native 
+ -DLIBCZI_DESTINATION_FOLDER_LIBCZIAPI=%ORIGINAL_DIR%\..\dotnet\Zeiss.Micro.LibCzi.Net\runtimes\win-x64\native 
 
 cmake --build . --config %BUILD_TYPE% || exit /b 1
 
