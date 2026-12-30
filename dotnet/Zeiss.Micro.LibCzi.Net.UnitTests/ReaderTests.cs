@@ -186,5 +186,17 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
             Assert.True(fileHeaderInfo.MinorVersion >= 0);
             Assert.Equal("ef3c9716-a924-4155-88cb-cbeb19ec0779", fileHeaderInfo.Guid.ToString());
         }
+
+        [Fact]
+        public void UseInvalidCziContentAndExpectException()
+        {
+            byte[] bytes = { 0x01, 0x02, 0x03 };
+
+            var memoryStream = new MemoryStream(bytes, writable: false);
+            using IInputStream? inputStream = Factory.CreateInputStreamFromExternalStream(new InputStreamObject(memoryStream, true));
+
+            using IReader? reader = Factory.CreateReader();
+            reader.Open(inputStream);
+        }
     }
 }

@@ -6,6 +6,7 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
 {
     using Net.Interface;
     using Xunit;
+    using Zeiss.Micro.LibCzi.Net.Interop;
 
     public class VersionAndBuildTests
     {
@@ -29,6 +30,12 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
                 string.IsNullOrEmpty(buildInfo.RepositoryUrl) &&
                 string.IsNullOrEmpty(buildInfo.RepositoryBranch) &&
                 string.IsNullOrEmpty(buildInfo.RepositoryTag));
+        }
+
+        [Fact]
+        public void AllocateMemoryExpectException()
+        {
+            IntPtr ptr = LibCziApiInterop.Instance.AllocateMemory(ulong.MaxValue);
         }
     }
 }
