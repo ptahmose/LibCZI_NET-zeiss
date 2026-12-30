@@ -581,35 +581,11 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             unsafe
             {
-                //this.CallLibCZIApiWithErrorInfo();
-                ReaderOpenInfoInterop readerOpenInfoInterop = new ReaderOpenInfoInterop { streamObject = inputStreamHandle };
-                const int messageBufferSize = 10;
-                byte* messageBuffer = stackalloc byte[messageBufferSize];
-                IntPtr allocatedMessagePtr;
-                ErrorInfoInterop errorInfoInterop = default(ErrorInfoInterop);
-                errorInfoInterop.message_buffer = (IntPtr)messageBuffer;
-                errorInfoInterop.message_capacity = (UIntPtr)messageBufferSize;
-                errorInfoInterop.allocated_message = &allocatedMessagePtr;
-                int returnCode = this.readerOpen(readerHandle, &readerOpenInfoInterop, &errorInfoInterop);
-                this.ThrowWithErrorInfoIfInError(returnCode, in errorInfoInterop);
-                //this.ThrowIfError(returnCode);      
-            }
-        }
-
-        private void CallLibCZIApiWithErrorInfo(Func<int> apiCall)
-        {
-            const int messageBufferSize = 10;
-
-            unsafe
-            {
-                byte* messageBuffer = stackalloc byte[messageBufferSize];
-                IntPtr allocatedMessagePtr;
-                ErrorInfoInterop errorInfoInterop = default(ErrorInfoInterop);
-                errorInfoInterop.message_buffer = (IntPtr)messageBuffer;
-                errorInfoInterop.message_capacity = (UIntPtr)messageBufferSize;
-                errorInfoInterop.allocated_message = &allocatedMessagePtr;
-                int returnCode = apiCall();
-                this.ThrowWithErrorInfoIfInError(returnCode, in errorInfoInterop);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    ReaderOpenInfoInterop readerOpenInfoInterop = new ReaderOpenInfoInterop { streamObject = inputStreamHandle };
+                    return this.readerOpen(readerHandle, &readerOpenInfoInterop, errorInfoInterop);
+                });
             }
         }
 
@@ -623,13 +599,25 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public FileHeaderInfo ReaderGetFileHeaderInfo(IntPtr readerObjectHandle)
         {
             this.ThrowIfNotInitialized();
+            FileHeaderInfo result = default;
+
             unsafe
             {
-                FileHeaderInfoInterop fileHeaderInfoInterop = default(FileHeaderInfoInterop);
-                int returnCode = this.readerGetFileHeaderInfo(readerObjectHandle, &fileHeaderInfoInterop, null);
-                this.ThrowIfError(returnCode);
-                return ToFileHeaderInfo(in fileHeaderInfoInterop);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    FileHeaderInfoInterop interop = default;
+                    int returnCode = this.readerGetFileHeaderInfo(readerObjectHandle, &interop, errorInfoInterop);
+
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = ToFileHeaderInfo(in interop);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -643,24 +631,28 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public SubBlockStatistics ReaderGetSubBlockStatistics(IntPtr readerHandle)
         {
             this.ThrowIfNotInitialized();
-            SubBlockStatisticsInterop statisticsInterop = new SubBlockStatisticsInterop();
+            SubBlockStatistics subBlockStatistics = new SubBlockStatistics();
 
             unsafe
             {
-                int returnCode = this.readerGetStatisticsSimple(readerHandle, &statisticsInterop, null);
-                this.ThrowIfError(returnCode);
-            }
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    SubBlockStatisticsInterop statisticsInterop = new SubBlockStatisticsInterop();
+                    int returnCode = this.readerGetStatisticsSimple(readerHandle, &statisticsInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        subBlockStatistics.SubBlockCount = statisticsInterop.subBlockCount;
+                        subBlockStatistics.MinimumMIndex = statisticsInterop.minimum_m_index;
+                        subBlockStatistics.MaximumMIndex = statisticsInterop.maximum_m_index;
+                        subBlockStatistics.BoundingBox = new IntRect(statisticsInterop.boundingBox.x, statisticsInterop.boundingBox.y, statisticsInterop.boundingBox.w, statisticsInterop.boundingBox.h);
+                        subBlockStatistics.BoundingBoxLayer0 =
+                            new IntRect(statisticsInterop.boundingBoxLayer0.x, statisticsInterop.boundingBoxLayer0.y, statisticsInterop.boundingBoxLayer0.w, statisticsInterop.boundingBoxLayer0.h);
+                        subBlockStatistics.DimensionBounds = LibCziApiInterop.DimBoundsInteropToDimensionBounds(in statisticsInterop.dimBounds);
+                    }
 
-            SubBlockStatistics subBlockStatistics = new SubBlockStatistics()
-            {
-                SubBlockCount = statisticsInterop.subBlockCount,
-                MinimumMIndex = statisticsInterop.minimum_m_index,
-                MaximumMIndex = statisticsInterop.maximum_m_index,
-                BoundingBox = new IntRect(statisticsInterop.boundingBox.x, statisticsInterop.boundingBox.y, statisticsInterop.boundingBox.w, statisticsInterop.boundingBox.h),
-                BoundingBoxLayer0 =
-                    new IntRect(statisticsInterop.boundingBoxLayer0.x, statisticsInterop.boundingBoxLayer0.y, statisticsInterop.boundingBoxLayer0.w, statisticsInterop.boundingBoxLayer0.h),
-                DimensionBounds = LibCziApiInterop.DimBoundsInteropToDimensionBounds(in statisticsInterop.dimBounds),
-            };
+                    return returnCode;
+                });
+            }
 
             return subBlockStatistics;
         }
@@ -679,55 +671,74 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             const int maxNumberOfScenesInitially = 8;
 
             int sizeOfSubBlockStatisticsInteropExInitially = GetSizeOfSubBlockStatisticsInteropExForNScenes(maxNumberOfScenesInitially);
+            int numberOfScenesAllocated = maxNumberOfScenesInitially;
+            SubBlockStatisticsEx subBlockStatisticsEx = null;
+
             unsafe
             {
-                // Allocate memory on the stack for the structs
-                Span<byte> memory = stackalloc byte[sizeOfSubBlockStatisticsInteropExInitially];
-
-                // Get a pointer to the first element
-                SubBlockStatisticsInteropEx* pointer = (SubBlockStatisticsInteropEx*)Unsafe.AsPointer(ref memory[0]);
-
-                int numberOfScenesAllocated = maxNumberOfScenesInitially;
-                this.readerGetStatisticsEx(readerHandle, pointer, &numberOfScenesAllocated, null);
-
-                if (numberOfScenesAllocated < maxNumberOfScenesInitially)
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    // If the initial buffer was large enough, we can return the result directly
-                    return new SubBlockStatisticsEx(GetBoundingBoxes(pointer))
+                    Span<byte> initialBuffer = stackalloc byte[sizeOfSubBlockStatisticsInteropExInitially];
+                    SubBlockStatisticsInteropEx* pointer = (SubBlockStatisticsInteropEx*)Unsafe.AsPointer(ref initialBuffer[0]);
+                    int scenesAllocatedInFirstCall = maxNumberOfScenesInitially;
+                    int returnCode = this.readerGetStatisticsEx(readerHandle, pointer, &scenesAllocatedInFirstCall, errorInfoInterop);
+                    numberOfScenesAllocated = scenesAllocatedInFirstCall;
+
+                    if (returnCode == LibCziApiSuccess && scenesAllocatedInFirstCall < maxNumberOfScenesInitially)
                     {
-                        SubBlockCount = pointer->subBlockCount,
-                        MinimumMIndex = pointer->minimum_m_index,
-                        MaximumMIndex = pointer->maximum_m_index,
-                        BoundingBox = new IntRect(pointer->boundingBox.x, pointer->boundingBox.y, pointer->boundingBox.w, pointer->boundingBox.h),
-                        BoundingBoxLayer0 = new IntRect(pointer->boundingBoxLayer0.x, pointer->boundingBoxLayer0.y, pointer->boundingBoxLayer0.w, pointer->boundingBoxLayer0.h),
-                        DimensionBounds = LibCziApiInterop.DimBoundsInteropToDimensionBounds(in pointer->dimBounds),
-                    };
+                        subBlockStatisticsEx = new SubBlockStatisticsEx(GetBoundingBoxes(pointer))
+                        {
+                            SubBlockCount = pointer->subBlockCount,
+                            MinimumMIndex = pointer->minimum_m_index,
+                            MaximumMIndex = pointer->maximum_m_index,
+                            BoundingBox = new IntRect(pointer->boundingBox.x, pointer->boundingBox.y, pointer->boundingBox.w, pointer->boundingBox.h),
+                            BoundingBoxLayer0 = new IntRect(pointer->boundingBoxLayer0.x, pointer->boundingBoxLayer0.y, pointer->boundingBoxLayer0.w, pointer->boundingBoxLayer0.h),
+                            DimensionBounds = LibCziApiInterop.DimBoundsInteropToDimensionBounds(in pointer->dimBounds),
+                        };
+                    }
+
+                    return returnCode;
+                });
+
+                if (subBlockStatisticsEx != null)
+                {
+                    return subBlockStatisticsEx;
                 }
 
-                // so, we need to allocate a larger buffer and try again (this time we know the required size, and we allocate on the heap)
                 int numberOfScenesRequired = numberOfScenesAllocated;
-                memory = new byte[GetSizeOfSubBlockStatisticsInteropExForNScenes(numberOfScenesRequired)];
-                pointer = (SubBlockStatisticsInteropEx*)Unsafe.AsPointer(ref memory[0]);
-
-                // and, try again, this time we can be sure that the buffer is large enough
-                this.readerGetStatisticsEx(readerHandle, pointer, &numberOfScenesAllocated, null);
-
-                // Check if the number of scenes is still the same as before - if not, we have a problem
-                if (numberOfScenesAllocated != numberOfScenesRequired)
+                byte[] expandedBuffer = new byte[GetSizeOfSubBlockStatisticsInteropExForNScenes(numberOfScenesRequired)];
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    throw new InvalidOperationException(
-                        "The number of scenes changed between the first and second call to libCZI_ReaderGetStatisticsEx. This is unexpected and a fatal error.");
-                }
+                    fixed (byte* memoryPointer = expandedBuffer)
+                    {
+                        SubBlockStatisticsInteropEx* pointer = (SubBlockStatisticsInteropEx*)memoryPointer;
+                        int scenesAllocatedInSecondCall = numberOfScenesRequired;
+                        int returnCode = this.readerGetStatisticsEx(readerHandle, pointer, &scenesAllocatedInSecondCall, errorInfoInterop);
 
-                return new SubBlockStatisticsEx(GetBoundingBoxes(pointer))
-                {
-                    SubBlockCount = pointer->subBlockCount,
-                    MinimumMIndex = pointer->minimum_m_index,
-                    MaximumMIndex = pointer->maximum_m_index,
-                    BoundingBox = new IntRect(pointer->boundingBox.x, pointer->boundingBox.y, pointer->boundingBox.w, pointer->boundingBox.h),
-                    BoundingBoxLayer0 = new IntRect(pointer->boundingBoxLayer0.x, pointer->boundingBoxLayer0.y, pointer->boundingBoxLayer0.w, pointer->boundingBoxLayer0.h),
-                    DimensionBounds = LibCziApiInterop.DimBoundsInteropToDimensionBounds(in pointer->dimBounds),
-                };
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            if (scenesAllocatedInSecondCall != numberOfScenesRequired)
+                            {
+                                throw new InvalidOperationException(
+                                    "The number of scenes changed between the first and second call to libCZI_ReaderGetStatisticsEx. This is unexpected and a fatal error.");
+                            }
+
+                            subBlockStatisticsEx = new SubBlockStatisticsEx(GetBoundingBoxes(pointer))
+                            {
+                                SubBlockCount = pointer->subBlockCount,
+                                MinimumMIndex = pointer->minimum_m_index,
+                                MaximumMIndex = pointer->maximum_m_index,
+                                BoundingBox = new IntRect(pointer->boundingBox.x, pointer->boundingBox.y, pointer->boundingBox.w, pointer->boundingBox.h),
+                                BoundingBoxLayer0 = new IntRect(pointer->boundingBoxLayer0.x, pointer->boundingBoxLayer0.y, pointer->boundingBoxLayer0.w, pointer->boundingBoxLayer0.h),
+                                DimensionBounds = LibCziApiInterop.DimBoundsInteropToDimensionBounds(in pointer->dimBounds),
+                            };
+                        }
+
+                        return returnCode;
+                    }
+                });
+
+                return subBlockStatisticsEx;
             }
         }
 
@@ -2686,6 +2697,36 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
     /// </content>
     internal partial class LibCziApiInterop
     {
+        private unsafe delegate int LibCziApiCallWithErrorInfo(ErrorInfoInterop* errorInfoInterop);
+
+        private void CallLibCZIApiWithErrorInfo(LibCziApiCallWithErrorInfo apiCall)
+        {
+            const int messageBufferSize = 100;
+
+            unsafe
+            {
+                byte* messageBuffer = stackalloc byte[messageBufferSize];
+                IntPtr allocatedMessagePtr = IntPtr.Zero;
+                ErrorInfoInterop errorInfoInterop = default(ErrorInfoInterop);
+                errorInfoInterop.message_buffer = (IntPtr)messageBuffer;
+                errorInfoInterop.message_capacity = (UIntPtr)messageBufferSize;
+                errorInfoInterop.allocated_message = &allocatedMessagePtr;
+
+                try
+                {
+                    int returnCode = apiCall(&errorInfoInterop);
+                    this.ThrowWithErrorInfoIfInError(returnCode, in errorInfoInterop);
+                }
+                finally
+                {
+                    if (allocatedMessagePtr != IntPtr.Zero)
+                    {
+                        this.libCziFree(allocatedMessagePtr);
+                    }
+                }
+            }
+        }
+
         private static DimensionBounds DimBoundsInteropToDimensionBounds(in DimBoundsInterop dimBoundsInterop)
         {
             List<DimensionAndRange> bounds = new List<DimensionAndRange>(MaxDimensionCount);
