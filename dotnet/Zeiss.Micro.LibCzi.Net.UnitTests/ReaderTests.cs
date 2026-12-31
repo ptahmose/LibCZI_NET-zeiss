@@ -196,7 +196,7 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
             using IInputStream? inputStream = Factory.CreateInputStreamFromExternalStream(new InputStreamObject(memoryStream, true));
 
             using IReader? reader = Factory.CreateReader();
-            reader.Open(inputStream);
+            Assert.Throws<LibCziException>(() => reader.Open(inputStream));
         }
     }
 }

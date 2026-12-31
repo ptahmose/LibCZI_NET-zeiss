@@ -309,15 +309,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr AllocateMemory(ulong size)
         {
             this.ThrowIfNotInitialized();
-            IntPtr memory = IntPtr.Zero;
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                //ErrorInfoInterop errorInfoInterop = default(ErrorInfoInterop);
-                int returnCode = this.libCziAllocateMemory(size, &memory, null/*&errorInfoInterop*/);
-                this.ThrowIfError(returnCode);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr memory = IntPtr.Zero;
+                    int returnCode = this.libCziAllocateMemory(size, &memory, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = memory;
+                    }
+
+                    return returnCode;
+                });
             }
 
-            return memory;
+            return result;
         }
 
         /// <summary>
@@ -328,13 +336,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public VersionInfo GetVersionInfo()
         {
             this.ThrowIfNotInitialized();
+            VersionInfo result = default;
             unsafe
             {
-                LibCziVersionInfoInterop versionInfoInterop = new LibCziVersionInfoInterop();
-                int returnCode = this.getLibCziVersionInfo(&versionInfoInterop, null);
-                this.ThrowIfError(returnCode);
-                return new VersionInfo(versionInfoInterop.major, versionInfoInterop.minor, versionInfoInterop.patch, versionInfoInterop.tweak);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    LibCziVersionInfoInterop versionInfoInterop = default;
+                    int returnCode = this.getLibCziVersionInfo(&versionInfoInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new VersionInfo(versionInfoInterop.major, versionInfoInterop.minor, versionInfoInterop.patch, versionInfoInterop.tweak);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -347,29 +365,37 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public BuildInfo GetBuildInformation()
         {
             this.ThrowIfNotInitialized();
+            BuildInfo result = default;
             unsafe
             {
-                LibCziBuildInformationInterop buildInformationInterop = new LibCziBuildInformationInterop();
-                int returnCode = this.getLibCziBuildInformation(&buildInformationInterop, null);
-                this.ThrowIfError(returnCode);
-                try
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    var result = new BuildInfo(
-                        NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.compilerIdentification),
-                        NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.repositoryUrl),
-                        NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.repositoryBranch),
-                        NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.repositoryTag));
+                    LibCziBuildInformationInterop buildInformationInterop = default;
+                    int returnCode = this.getLibCziBuildInformation(&buildInformationInterop, errorInfoInterop);
+                    try
+                    {
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = new BuildInfo(
+                                NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.compilerIdentification),
+                                NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.repositoryUrl),
+                                NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.repositoryBranch),
+                                NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(buildInformationInterop.repositoryTag));
+                        }
 
-                    return result;
-                }
-                finally
-                {
-                    this.libCziFree(buildInformationInterop.compilerIdentification);
-                    this.libCziFree(buildInformationInterop.repositoryUrl);
-                    this.libCziFree(buildInformationInterop.repositoryBranch);
-                    this.libCziFree(buildInformationInterop.repositoryTag);
-                }
+                        return returnCode;
+                    }
+                    finally
+                    {
+                        this.libCziFree(buildInformationInterop.compilerIdentification);
+                        this.libCziFree(buildInformationInterop.repositoryUrl);
+                        this.libCziFree(buildInformationInterop.repositoryBranch);
+                        this.libCziFree(buildInformationInterop.repositoryTag);
+                    }
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -379,13 +405,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public int GetStreamClassesCount()
         {
             this.ThrowIfNotInitialized();
+            int result = 0;
             unsafe
             {
-                int count;
-                int returnCode = this.getStreamClassesCount(&count, null);
-                this.ThrowIfError(returnCode);
-                return count;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    int count = 0;
+                    int returnCode = this.getStreamClassesCount(&count, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = count;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -396,23 +432,33 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public InputStreamClassInfo GetStreamClassInfo(int index)
         {
             this.ThrowIfNotInitialized();
+            InputStreamClassInfo result = default;
             unsafe
             {
-                InputStreamClassInfoInterop inputStreamClassInfoInterop = default(InputStreamClassInfoInterop);
-                int returnCode = this.getStreamClassInfo(index, &inputStreamClassInfoInterop, null);
-                this.ThrowIfError(returnCode);
-                try
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    return new InputStreamClassInfo(
-                        NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(inputStreamClassInfoInterop.name),
-                        NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(inputStreamClassInfoInterop.description));
-                }
-                finally
-                {
-                    this.libCziFree(inputStreamClassInfoInterop.name);
-                    this.libCziFree(inputStreamClassInfoInterop.description);
-                }
+                    InputStreamClassInfoInterop inputStreamClassInfoInterop = default;
+                    int returnCode = this.getStreamClassInfo(index, &inputStreamClassInfoInterop, errorInfoInterop);
+                    try
+                    {
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = new InputStreamClassInfo(
+                                NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(inputStreamClassInfoInterop.name),
+                                NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminatedAllowNull(inputStreamClassInfoInterop.description));
+                        }
+                    }
+                    finally
+                    {
+                        this.libCziFree(inputStreamClassInfoInterop.name);
+                        this.libCziFree(inputStreamClassInfoInterop.description);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -423,16 +469,27 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CreateInputStreamFromFile(string filename)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr streamObjectHandle;
-                int returnCode;
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
                     // On Windows, we use the wide version of the function (which takes a UCS2-encoded string)
+                    // On Windows, we use the wide version of the function (which takes a UCS2-encoded string)
                     fixed (char* filenamePtr = filename)
                     {
-                        returnCode = this.createInputStreamFromFileWide(new IntPtr(filenamePtr), &streamObjectHandle, null);
+                        IntPtr filenameAddress = (IntPtr)filenamePtr;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        {
+                            IntPtr streamObjectHandle = IntPtr.Zero;
+                            int returnCode = this.createInputStreamFromFileWide(filenameAddress, &streamObjectHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = streamObjectHandle;
+                            }
+
+                            return returnCode;
+                        });
                     }
                 }
                 else
@@ -441,13 +498,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                     byte[] filenameUtf8 = NativeLibraryUtils.ConvertToUtf8ByteArray(filename);
                     fixed (byte* filenameUtf8Ptr = filenameUtf8)
                     {
-                        returnCode = this.createInputStreamFromFileUtf8(new IntPtr(filenameUtf8Ptr), &streamObjectHandle, null);
+                        IntPtr filenameAddress = (IntPtr)filenameUtf8Ptr;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        {
+                            IntPtr streamObjectHandle = IntPtr.Zero;
+                            int returnCode = this.createInputStreamFromFileUtf8(filenameAddress, &streamObjectHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = streamObjectHandle;
+                            }
+
+                            return returnCode;
+                        });
                     }
                 }
-
-                this.ThrowIfError(returnCode);
-                return streamObjectHandle;
             }
+
+            return result;
         }
 
         /// <summary>
@@ -463,21 +530,44 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             var data = new InputStreamData() { ExternalInputStream = externalInputStream };
             GCHandle gcHandle = GCHandle.Alloc(data);
+            IntPtr gcHandlePointer = GCHandle.ToIntPtr(gcHandle);
 
             ExternalInputStreamStructInterop externalInputStreamStructInterop = new ExternalInputStreamStructInterop
             {
-                opaque_handle1 = GCHandle.ToIntPtr(gcHandle),
+                opaque_handle1 = gcHandlePointer,
                 opaque_handle2 = IntPtr.Zero,
                 read_function_pointer = this.functionPointerInputStreamReadFunction,
                 close_function_pointer = this.functionPointerInputStreamCloseFunction,
             };
 
-            unsafe
+            IntPtr result = IntPtr.Zero;
+            try
             {
-                IntPtr streamObjectHandle;
-                this.createInputStreamFromExternal(&externalInputStreamStructInterop, &streamObjectHandle, null);
-                return streamObjectHandle;
+                unsafe
+                {
+                    IntPtr externalInputStreamStructInteropPointer = (IntPtr)(&externalInputStreamStructInterop);
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    {
+                        IntPtr streamObjectHandle = IntPtr.Zero;
+                        int returnCode = this.createInputStreamFromExternal((ExternalInputStreamStructInterop*)externalInputStreamStructInteropPointer, &streamObjectHandle, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = streamObjectHandle;
+                        }
+
+                        return returnCode;
+                    });
+                }
             }
+            finally
+            {
+                if (result == IntPtr.Zero)
+                {
+                    data.ReleaseGCHandle(gcHandlePointer);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>
@@ -509,6 +599,7 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             byte[] propertiesUtf8 = NativeLibraryUtils.ConvertToUtf8ByteArray(properties);
             byte[] uriUtf8 = NativeLibraryUtils.ConvertToUtf8ByteArray(uri);
 
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
                 fixed (byte* classNamePtr = classNameUf8)
@@ -517,14 +608,26 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                     {
                         fixed (byte* uriPtr = uriUtf8)
                         {
-                            IntPtr streamObjectHandle;
-                            int returnCode = this.createInputStream(new IntPtr(classNamePtr), new IntPtr(propertiesPtr), new IntPtr(uriPtr), &streamObjectHandle, null);
-                            this.ThrowIfError(returnCode);
-                            return streamObjectHandle;
+                            IntPtr classNameAddress = (IntPtr)classNamePtr;
+                            IntPtr propertiesAddress = (IntPtr)propertiesPtr;
+                            IntPtr uriAddress = (IntPtr)uriPtr;
+                            this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                            {
+                                IntPtr streamObjectHandle = IntPtr.Zero;
+                                int returnCode = this.createInputStream(classNameAddress, propertiesAddress, uriAddress, &streamObjectHandle, errorInfoInterop);
+                                if (returnCode == LibCziApiSuccess)
+                                {
+                                    result = streamObjectHandle;
+                                }
+
+                                return returnCode;
+                            });
                         }
                     }
                 }
             }
+
+            return result;
         }
 
         /// <summary>
@@ -536,7 +639,7 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             unsafe
             {
-                this.releaseInputStream(inputStreamHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseInputStream(inputStreamHandle, errorInfoInterop));
             }
         }
 
@@ -549,13 +652,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CreateReader()
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr readerHandle;
-                int returnCode = this.createReader(&readerHandle, null);
-                this.ThrowIfError(returnCode);
-                return readerHandle;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr readerHandle = IntPtr.Zero;
+                    int returnCode = this.createReader(&readerHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = readerHandle;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -567,7 +680,7 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             unsafe
             {
-                this.readerRelease(readerHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.readerRelease(readerHandle, errorInfoInterop));
             }
         }
 
@@ -752,19 +865,30 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public string ReaderGetPyramidStatisticsAsJson(IntPtr readerHandle)
         {
             this.ThrowIfNotInitialized();
-            IntPtr pyramidStatisticsAsJson = IntPtr.Zero;
-            try
+            string result = null;
+            unsafe
             {
-                unsafe
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    this.readerGetPyramidStatistics(readerHandle, &pyramidStatisticsAsJson, null);
-                    return NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminated(pyramidStatisticsAsJson);
-                }
+                    IntPtr pyramidStatisticsAsJson = IntPtr.Zero;
+                    try
+                    {
+                        int returnCode = this.readerGetPyramidStatistics(readerHandle, &pyramidStatisticsAsJson, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminated(pyramidStatisticsAsJson);
+                        }
+
+                        return returnCode;
+                    }
+                    finally
+                    {
+                        this.libCziFree(pyramidStatisticsAsJson);
+                    }
+                });
             }
-            finally
-            {
-                this.libCziFree(pyramidStatisticsAsJson);
-            }
+
+            return result;
         }
 
         /// <summary>
@@ -779,14 +903,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr ReaderReadSubBlock(IntPtr readerHandle, int index)
         {
             this.ThrowIfNotInitialized();
-            IntPtr subBlockHandle;
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                int returnCode = this.readerReadSubBlock(readerHandle, index, &subBlockHandle, null);
-                this.ThrowIfError(returnCode);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr subBlockHandle = IntPtr.Zero;
+                    int returnCode = this.readerReadSubBlock(readerHandle, index, &subBlockHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = subBlockHandle;
+                    }
+
+                    return returnCode;
+                });
             }
 
-            return subBlockHandle;
+            return result;
         }
 
         /// <summary>
@@ -797,13 +930,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr ReaderGetMetadataSegment(IntPtr readerHandle)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr metadataSegmentHandle;
-                int returnCode = this.readerGetMetadataSegment(readerHandle, &metadataSegmentHandle, null);
-                this.ThrowIfError(returnCode);
-                return metadataSegmentHandle;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr metadataSegmentHandle = IntPtr.Zero;
+                    int returnCode = this.readerGetMetadataSegment(readerHandle, &metadataSegmentHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = metadataSegmentHandle;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -814,13 +957,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public int ReaderGetAttachmentCount(IntPtr readerHandle)
         {
             this.ThrowIfNotInitialized();
+            int result = 0;
             unsafe
             {
-                int attachmentCount = 0;
-                int returnCode = this.readerGetAttachmentCount(readerHandle, &attachmentCount, null);
-                this.ThrowIfError(returnCode);
-                return attachmentCount;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    int attachmentCount = 0;
+                    int returnCode = this.readerGetAttachmentCount(readerHandle, &attachmentCount, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = attachmentCount;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary> Tries to get information about the attachment with the specified index.</summary>
@@ -831,30 +984,44 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public bool ReaderTryGetAttachmentFromDirectoryInfo(IntPtr readerHandle, int index, out AttachmentInfo attachmentInfo)
         {
             this.ThrowIfNotInitialized();
+            AttachmentInfo result = default;
+            bool found = false;
+            attachmentInfo = default;
             unsafe
             {
-                AttachmentInfoInterop attachmentInfoInterop = default(AttachmentInfoInterop);
-                try
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    int returnCode = this.readerGetAttachmentFromDirectoryInfo(readerHandle, index, &attachmentInfoInterop, null);
-                    if (returnCode == LibCziIndexOutOfRange)
+                    AttachmentInfoInterop attachmentInfoInterop = default;
+                    try
                     {
-                        attachmentInfo = default;
-                        return false;
-                    }
+                        int nativeReturnCode = this.readerGetAttachmentFromDirectoryInfo(readerHandle, index, &attachmentInfoInterop, errorInfoInterop);
+                        if (nativeReturnCode == LibCziApiSuccess)
+                        {
+                            result = ToAttachmentInfo(in attachmentInfoInterop);
+                            found = true;
+                            return nativeReturnCode;
+                        }
 
-                    this.ThrowIfError(returnCode);
-                    attachmentInfo = ToAttachmentInfo(in attachmentInfoInterop);
-                    return true;
-                }
-                finally
-                {
-                    if (attachmentInfoInterop.name_overflow && attachmentInfoInterop.name_in_case_of_overflow != IntPtr.Zero)
-                    {
-                        this.libCziFree(attachmentInfoInterop.name_in_case_of_overflow);
+                        // An out-of-range index means no attachment was found; let the wrapper throw for other errors.
+                        return nativeReturnCode == LibCziIndexOutOfRange ? LibCziApiSuccess : nativeReturnCode;
                     }
-                }
+                    finally
+                    {
+                        if (attachmentInfoInterop.name_overflow && attachmentInfoInterop.name_in_case_of_overflow != IntPtr.Zero)
+                        {
+                            this.libCziFree(attachmentInfoInterop.name_in_case_of_overflow);
+                        }
+                    }
+                });
             }
+
+            if (!found)
+            {
+                return false;
+            }
+
+            attachmentInfo = result;
+            return true;
         }
 
         /// <summary> Read the specified attachment.</summary>
@@ -864,14 +1031,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr ReaderReadAttachment(IntPtr readerHandle, int index)
         {
             this.ThrowIfNotInitialized();
-            IntPtr attachmentHandle;
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                int returnCode = this.readerReadAttachment(readerHandle, index, &attachmentHandle, null);
-                this.ThrowIfError(returnCode);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr attachmentHandle = IntPtr.Zero;
+                    int returnCode = this.readerReadAttachment(readerHandle, index, &attachmentHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = attachmentHandle;
+                    }
+
+                    return returnCode;
+                });
             }
 
-            return attachmentHandle;
+            return result;
         }
 
         /// <summary>
@@ -881,13 +1057,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseAttachment(IntPtr attachmentHandle)
         {
             this.ThrowIfNotInitialized();
-            int status;
             unsafe
             {
-                status = this.releaseAttachment(attachmentHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseAttachment(attachmentHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(status);
         }
 
         /// <summary> Get information from the specified attachment object.</summary>
@@ -896,23 +1069,33 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public AttachmentInfo AttachmentGetInfo(IntPtr attachmentHandle)
         {
             this.ThrowIfNotInitialized();
+            AttachmentInfo result = default;
             unsafe
             {
-                AttachmentInfoInterop attachmentInfoInterop = default(AttachmentInfoInterop);
-                try
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    int returnCode = this.attachmentGetInfo(attachmentHandle, &attachmentInfoInterop, null);
-                    this.ThrowIfError(returnCode);
-                    return ToAttachmentInfo(in attachmentInfoInterop);
-                }
-                finally
-                {
-                    if (attachmentInfoInterop.name_overflow && attachmentInfoInterop.name_in_case_of_overflow != IntPtr.Zero)
+                    AttachmentInfoInterop attachmentInfoInterop = default;
+                    try
                     {
-                        this.libCziFree(attachmentInfoInterop.name_in_case_of_overflow);
+                        int returnCode = this.attachmentGetInfo(attachmentHandle, &attachmentInfoInterop, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = ToAttachmentInfo(in attachmentInfoInterop);
+                        }
+
+                        return returnCode;
                     }
-                }
+                    finally
+                    {
+                        if (attachmentInfoInterop.name_overflow && attachmentInfoInterop.name_in_case_of_overflow != IntPtr.Zero)
+                        {
+                            this.libCziFree(attachmentInfoInterop.name_in_case_of_overflow);
+                        }
+                    }
+                });
             }
+
+            return result;
         }
 
         /// <summary> Get the data payload from the specified attachment.</summary>
@@ -921,11 +1104,20 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public Span<byte> AttachmentGetRawData(IntPtr attachmentHandle)
         {
             this.ThrowIfNotInitialized();
+            ulong size = 0;
             unsafe
             {
-                ulong size = 0;
-                int returnCode = this.attachmentGetRawData(attachmentHandle, &size, null, null);
-                this.ThrowIfError(returnCode);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    ulong dataSize = 0;
+                    int returnCode = this.attachmentGetRawData(attachmentHandle, &dataSize, null, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        size = dataSize;
+                    }
+
+                    return returnCode;
+                });
                 if (size == 0)
                 {
                     return Span<byte>.Empty;
@@ -935,10 +1127,14 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                 var buffer = new byte[size];
                 fixed (byte* bufferPtr = buffer)
                 {
-                    returnCode = this.attachmentGetRawData(attachmentHandle, &size, bufferPtr, null);
+                    IntPtr bufferAddress = (IntPtr)bufferPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    {
+                        ulong dataSize = size;
+                        return this.attachmentGetRawData(attachmentHandle, &dataSize, (byte*)bufferAddress, errorInfoInterop);
+                    });
                 }
 
-                this.ThrowIfError(returnCode);
                 return buffer;
             }
         }
@@ -951,13 +1147,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public SafeBuffer MetadataSegmentGetMetadataAsXml(IntPtr metadataSegmentHandle)
         {
             this.ThrowIfNotInitialized();
+            SafeBuffer result = null;
             unsafe
             {
-                MetadataAsXmlInterop metadataAsXmlInterop = default(MetadataAsXmlInterop);
-                int returnCode = this.metadataSegmentGetMetadataAsXml(metadataSegmentHandle, &metadataAsXmlInterop, null);
-                this.ThrowIfError(returnCode);
-                return new SafeBufferOnNativeMemory(metadataAsXmlInterop.xml, metadataAsXmlInterop.size);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    MetadataAsXmlInterop metadataAsXmlInterop = default;
+                    int returnCode = this.metadataSegmentGetMetadataAsXml(metadataSegmentHandle, &metadataAsXmlInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new SafeBufferOnNativeMemory(metadataAsXmlInterop.xml, metadataAsXmlInterop.size);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary> Create CZI-document-info object.</summary>
@@ -967,13 +1173,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr MetadataSegmentGetCziDocumentInfo(IntPtr metadataSegmentHandle)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr cziDocumentInfoHandle;
-                int returnCode = this.metadataSegmentGetCziDocumentInfo(metadataSegmentHandle, &cziDocumentInfoHandle, null);
-                this.ThrowIfError(returnCode);
-                return cziDocumentInfoHandle;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr cziDocumentInfoHandle = IntPtr.Zero;
+                    int returnCode = this.metadataSegmentGetCziDocumentInfo(metadataSegmentHandle, &cziDocumentInfoHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = cziDocumentInfoHandle;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -983,13 +1199,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseMetadataSegment(IntPtr metadataSegmentHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.metadataSegmentRelease(metadataSegmentHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.metadataSegmentRelease(metadataSegmentHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
 
         /// <summary>
@@ -1003,14 +1216,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr SubBlockCreateBitmap(IntPtr subBlockHandle)
         {
             this.ThrowIfNotInitialized();
-            IntPtr bitmapHandle;
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                int returnCode = this.subBlockCreateBitmap(subBlockHandle, &bitmapHandle, null);
-                this.ThrowIfError(returnCode);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr bitmapHandle = IntPtr.Zero;
+                    int returnCode = this.subBlockCreateBitmap(subBlockHandle, &bitmapHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = bitmapHandle;
+                    }
+
+                    return returnCode;
+                });
             }
 
-            return bitmapHandle;
+            return result;
         }
 
         /// <summary> Get the sub-block-information for the specified sub-block.</summary>
@@ -1019,19 +1241,29 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public SubBlockInfo SubBlockGetInfo(IntPtr subBlockHandle)
         {
             this.ThrowIfNotInitialized();
+            SubBlockInfo result = default;
             unsafe
             {
-                SubBlockInfoInterop subBlockInfoInterop = default(SubBlockInfoInterop);
-                int returnCode = this.subBlockGetInfo(subBlockHandle, &subBlockInfoInterop, null);
-                this.ThrowIfError(returnCode);
-                return new SubBlockInfo(
-                    subBlockInfoInterop.compression_mode_raw,
-                    (PixelType)subBlockInfoInterop.pixel_type,
-                    CoordinateInteropToCoordinate(in subBlockInfoInterop.coordinate),
-                    new IntRect(subBlockInfoInterop.logical_rect.x, subBlockInfoInterop.logical_rect.y, subBlockInfoInterop.logical_rect.w, subBlockInfoInterop.logical_rect.h),
-                    new IntSize(subBlockInfoInterop.physical_size.w, subBlockInfoInterop.physical_size.h),
-                    subBlockInfoInterop.m_index);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    SubBlockInfoInterop subBlockInfoInterop = default;
+                    int returnCode = this.subBlockGetInfo(subBlockHandle, &subBlockInfoInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new SubBlockInfo(
+                            subBlockInfoInterop.compression_mode_raw,
+                            (PixelType)subBlockInfoInterop.pixel_type,
+                            CoordinateInteropToCoordinate(in subBlockInfoInterop.coordinate),
+                            new IntRect(subBlockInfoInterop.logical_rect.x, subBlockInfoInterop.logical_rect.y, subBlockInfoInterop.logical_rect.w, subBlockInfoInterop.logical_rect.h),
+                            new IntSize(subBlockInfoInterop.physical_size.w, subBlockInfoInterop.physical_size.h),
+                            subBlockInfoInterop.m_index);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -1045,11 +1277,20 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public Span<byte> SubBlockGetRawData(IntPtr subBlockHandle, int type)
         {
             this.ThrowIfNotInitialized();
+            ulong size = 0;
             unsafe
             {
-                ulong size = 0;
-                int returnCode = this.subBlockGetRawData(subBlockHandle, type, &size, null, null);
-                this.ThrowIfError(returnCode);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    ulong dataSize = 0;
+                    int returnCode = this.subBlockGetRawData(subBlockHandle, type, &dataSize, null, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        size = dataSize;
+                    }
+
+                    return returnCode;
+                });
                 if (size == 0)
                 {
                     return Span<byte>.Empty;
@@ -1058,10 +1299,14 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                 var buffer = new byte[size];
                 fixed (byte* bufferPtr = buffer)
                 {
-                    returnCode = this.subBlockGetRawData(subBlockHandle, type, &size, bufferPtr, null);
+                    IntPtr bufferAddress = (IntPtr)bufferPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    {
+                        ulong dataSize = size;
+                        return this.subBlockGetRawData(subBlockHandle, type, &dataSize, (byte*)bufferAddress, errorInfoInterop);
+                    });
                 }
 
-                this.ThrowIfError(returnCode);
                 return buffer;
             }
         }
@@ -1073,13 +1318,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseSubBlock(IntPtr subBlockHandle)
         {
             this.ThrowIfNotInitialized();
-            int status;
             unsafe
             {
-                status = this.releaseSubBlock(subBlockHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseSubBlock(subBlockHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(status);
         }
 
         /// <summary>
@@ -1093,16 +1335,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public BitmapInfo BitmapGetInfo(IntPtr bitmapHandle)
         {
             this.ThrowIfNotInitialized();
-            BitmapInfoInterop bitmapInfoInterop = new BitmapInfoInterop();
+            BitmapInfo result = default;
             unsafe
             {
-                this.bitmapGetInfo(bitmapHandle, &bitmapInfoInterop, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    BitmapInfoInterop bitmapInfoInterop = default;
+                    int returnCode = this.bitmapGetInfo(bitmapHandle, &bitmapInfoInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new BitmapInfo((int)bitmapInfoInterop.width, (int)bitmapInfoInterop.height, (PixelType)bitmapInfoInterop.pixelType);
+                    }
+
+                    return returnCode;
+                });
             }
 
-            return new BitmapInfo(
-                (int)bitmapInfoInterop.width,
-                (int)bitmapInfoInterop.height,
-                (PixelType)bitmapInfoInterop.pixelType);
+            return result;
         }
 
         /// <summary>
@@ -1115,13 +1364,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public BitmapLockInfo BitmapLock(IntPtr bitmapHandle)
         {
             this.ThrowIfNotInitialized();
-            var bitmapLockInfoInterop = default(BitmapLockInfoInterop);
+            BitmapLockInfo result = default;
             unsafe
             {
-                this.bitmapLock(bitmapHandle, &bitmapLockInfoInterop, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    BitmapLockInfoInterop bitmapLockInfoInterop = default;
+                    int returnCode = this.bitmapLock(bitmapHandle, &bitmapLockInfoInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new BitmapLockInfo(bitmapLockInfoInterop.dataRoi, (int)bitmapLockInfoInterop.stride);
+                    }
+
+                    return returnCode;
+                });
             }
 
-            return new BitmapLockInfo(bitmapLockInfoInterop.dataRoi, (int)bitmapLockInfoInterop.stride);
+            return result;
         }
 
         /// <summary>
@@ -1133,7 +1392,7 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             unsafe
             {
-                this.bitmapUnlock(bitmapHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.bitmapUnlock(bitmapHandle, errorInfoInterop));
             }
         }
 
@@ -1151,7 +1410,8 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             unsafe
             {
-                this.bitmapCopyTo(bitmapHandle, (uint)width, (uint)height, (int)pixelType, (uint)stride, ptr, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    this.bitmapCopyTo(bitmapHandle, (uint)width, (uint)height, (int)pixelType, (uint)stride, ptr, errorInfoInterop));
             }
         }
 
@@ -1164,7 +1424,7 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             unsafe
             {
-                this.releaseBitmap(bitmapHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseBitmap(bitmapHandle, errorInfoInterop));
             }
         }
 
@@ -1175,16 +1435,26 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CreateOutputStreamForFile(string filename, bool overwriteExisting)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr streamObjectHandle;
-                int returnCode;
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
                     // On Windows, we use the wide version of the function (which takes a UCS2-encoded string)
                     fixed (char* filenamePtr = filename)
                     {
-                        returnCode = this.createOutputStreamForFileWide(new IntPtr(filenamePtr), overwriteExisting, &streamObjectHandle, null);
+                        IntPtr filenameAddress = (IntPtr)filenamePtr;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        {
+                            IntPtr streamObjectHandle = IntPtr.Zero;
+                            int returnCode = this.createOutputStreamForFileWide(filenameAddress, overwriteExisting, &streamObjectHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = streamObjectHandle;
+                            }
+
+                            return returnCode;
+                        });
                     }
                 }
                 else
@@ -1193,13 +1463,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                     byte[] filenameUtf8 = NativeLibraryUtils.ConvertToUtf8ByteArray(filename);
                     fixed (byte* filenameUtf8Ptr = filenameUtf8)
                     {
-                        returnCode = this.createOutputStreamForFileUtf8(new IntPtr(filenameUtf8Ptr), overwriteExisting, &streamObjectHandle, null);
+                        IntPtr filenameAddress = (IntPtr)filenameUtf8Ptr;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        {
+                            IntPtr streamObjectHandle = IntPtr.Zero;
+                            int returnCode = this.createOutputStreamForFileUtf8(filenameAddress, overwriteExisting, &streamObjectHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = streamObjectHandle;
+                            }
+
+                            return returnCode;
+                        });
                     }
                 }
-
-                this.ThrowIfError(returnCode);
-                return streamObjectHandle;
             }
+
+            return result;
         }
 
         /// <summary>
@@ -1209,13 +1489,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseOutputStream(IntPtr outputStreamHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.releaseOutputStream(outputStreamHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseOutputStream(outputStreamHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
 
         /// <summary>
@@ -1231,22 +1508,44 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             this.ThrowIfNotInitialized();
             var data = new OutputStreamData() { ExternalOutputStream = externalOutputStream };
             GCHandle gcHandle = GCHandle.Alloc(data);
+            IntPtr gcHandlePointer = GCHandle.ToIntPtr(gcHandle);
 
             ExternalOutputStreamStructInterop externalOutputStreamStructInterop = new ExternalOutputStreamStructInterop
             {
-                opaque_handle1 = GCHandle.ToIntPtr(gcHandle),
+                opaque_handle1 = gcHandlePointer,
                 opaque_handle2 = IntPtr.Zero,
                 write_function_pointer = this.functionPointerOutputStreamWriteFunction,
                 close_function_pointer = this.functionPointerOutputStreamCloseFunction,
             };
 
-            unsafe
+            IntPtr result = IntPtr.Zero;
+            try
             {
-                IntPtr outputStreamObjectHandle;
-                int returnCode = this.createOutputStreamForExternal(&externalOutputStreamStructInterop, &outputStreamObjectHandle, null);
-                this.ThrowIfError(returnCode);
-                return outputStreamObjectHandle;
+                unsafe
+                {
+                    IntPtr externalOutputStreamStructInteropPointer = (IntPtr)(&externalOutputStreamStructInterop);
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    {
+                        IntPtr outputStreamObjectHandle = IntPtr.Zero;
+                        int returnCode = this.createOutputStreamForExternal((ExternalOutputStreamStructInterop*)externalOutputStreamStructInteropPointer, &outputStreamObjectHandle, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = outputStreamObjectHandle;
+                        }
+
+                        return returnCode;
+                    });
+                }
             }
+            finally
+            {
+                if (result == IntPtr.Zero)
+                {
+                    data.ReleaseGCHandle(gcHandlePointer);
+                }
+            }
+
+            return result;
         }
 
         /// <summary> Creates an output stream object for the specified filename.</summary>
@@ -1256,16 +1555,26 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CreateOutputStreamForFilename(string filename, bool tryOverwriteExisting)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr outputStreamObjectHandle;
-                int returnCode;
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
                     // On Windows, we use the wide version of the function (which takes a UCS2-encoded string)
                     fixed (char* filenamePtr = filename)
                     {
-                        returnCode = this.createOutputStreamForFileWide(new IntPtr(filenamePtr), tryOverwriteExisting, &outputStreamObjectHandle, null);
+                        IntPtr filenameAddress = (IntPtr)filenamePtr;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        {
+                            IntPtr outputStreamObjectHandle = IntPtr.Zero;
+                            int returnCode = this.createOutputStreamForFileWide(filenameAddress, tryOverwriteExisting, &outputStreamObjectHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = outputStreamObjectHandle;
+                            }
+
+                            return returnCode;
+                        });
                     }
                 }
                 else
@@ -1274,13 +1583,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                     byte[] filenameUtf8 = NativeLibraryUtils.ConvertToUtf8ByteArray(filename);
                     fixed (byte* filenameUtf8Ptr = filenameUtf8)
                     {
-                        returnCode = this.createOutputStreamForFileUtf8(new IntPtr(filenameUtf8Ptr), tryOverwriteExisting, &outputStreamObjectHandle, null);
+                        IntPtr filenameAddress = (IntPtr)filenameUtf8Ptr;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        {
+                            IntPtr outputStreamObjectHandle = IntPtr.Zero;
+                            int returnCode = this.createOutputStreamForFileUtf8(filenameAddress, tryOverwriteExisting, &outputStreamObjectHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = outputStreamObjectHandle;
+                            }
+
+                            return returnCode;
+                        });
                     }
                 }
-
-                this.ThrowIfError(returnCode);
-                return outputStreamObjectHandle;
             }
+
+            return result;
         }
 
         /// <summary>Creates a writer object.</summary>
@@ -1290,13 +1609,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CreateWriter()
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr writerHandle;
-                int returnCode = this.createWriter(&writerHandle, IntPtr.Zero, null);
-                this.ThrowIfError(returnCode);
-                return writerHandle;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr writerHandle = IntPtr.Zero;
+                    int returnCode = this.createWriter(&writerHandle, IntPtr.Zero, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = writerHandle;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -1306,13 +1635,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseWriter(IntPtr writerHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.releaseWriter(writerHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseWriter(writerHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
 
         /// <summary>
@@ -1322,13 +1648,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void WriterClose(IntPtr writerHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.writerClose(writerHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.writerClose(writerHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
 
         /// <summary>
@@ -1351,8 +1674,9 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             {
                 fixed (byte* propertiesPtr = propertiesUtf8)
                 {
-                    int returnCode = this.writerCreate(writerHandle, outputStreamHandle, new IntPtr(propertiesPtr), null);
-                    this.ThrowIfError(returnCode);
+                    IntPtr propertiesAddress = (IntPtr)propertiesPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                        this.writerCreate(writerHandle, outputStreamHandle, propertiesAddress, errorInfoInterop));
                 }
             }
         }
@@ -1366,49 +1690,47 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void WriterAddSubBlockUncompressed(IntPtr writerHandle, in AddSubBlockInfoUncompressed addSubBlockInfoUncompressed, in AddSubBlockData addSubBlockData)
         {
             this.ThrowIfNotInitialized();
+            AddSubBlockInfoUncompressed info = addSubBlockInfoUncompressed;
+            uint bitmapSize = (uint)addSubBlockData.BitmapData.Length;
+            uint metadataSize = (uint)addSubBlockData.Metadata.Length;
+            uint attachmentSize = (uint)addSubBlockData.Attachment.Length;
             unsafe
             {
-                AddSubBlockInfoInterop addSubBlockInfoInterop = default(AddSubBlockInfoInterop);
-                addSubBlockInfoInterop.coordinate = LibCziApiInterop.ToCoordinateInterop(addSubBlockInfoUncompressed.AddSubBlockInfo.Coordinate);
-                if (addSubBlockInfoUncompressed.AddSubBlockInfo.MindexValid)
-                {
-                    addSubBlockInfoInterop.m_index_valid = 1;
-                    addSubBlockInfoInterop.m_index = addSubBlockInfoUncompressed.AddSubBlockInfo.Mindex;
-                }
-                else
-                {
-                    addSubBlockInfoInterop.m_index_valid = 0;
-                }
-
-                addSubBlockInfoInterop.x = addSubBlockInfoUncompressed.AddSubBlockInfo.X;
-                addSubBlockInfoInterop.y = addSubBlockInfoUncompressed.AddSubBlockInfo.Y;
-                addSubBlockInfoInterop.logical_width = addSubBlockInfoUncompressed.AddSubBlockInfo.LogicalWidth;
-                addSubBlockInfoInterop.logical_height = addSubBlockInfoUncompressed.AddSubBlockInfo.LogicalHeight;
-                addSubBlockInfoInterop.physical_width = addSubBlockInfoUncompressed.AddSubBlockInfo.PhysicalWidth;
-                addSubBlockInfoInterop.physical_height = addSubBlockInfoUncompressed.AddSubBlockInfo.PhysicalHeight;
-                addSubBlockInfoInterop.pixel_type = (int)addSubBlockInfoUncompressed.AddSubBlockInfo.PixelType;
-                addSubBlockInfoInterop.compression_mode_raw = 0;    // TOD(JBL): need to define compression-modes - somehow, somewhere
-
-                int returnCode;
                 fixed (byte* dataPtr = addSubBlockData.BitmapData)
+                fixed (byte* metadataPtr = addSubBlockData.Metadata)
+                fixed (byte* attachmentPtr = addSubBlockData.Attachment)
                 {
-                    fixed (byte* metadataPtr = addSubBlockData.Metadata)
+                    IntPtr dataAddress = (IntPtr)dataPtr;
+                    IntPtr metadataAddress = (IntPtr)metadataPtr;
+                    IntPtr attachmentAddress = (IntPtr)attachmentPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                     {
-                        fixed (byte* attachmentPtr = addSubBlockData.Attachment)
+                        AddSubBlockInfoInterop interop = default;
+                        interop.coordinate = LibCziApiInterop.ToCoordinateInterop(info.AddSubBlockInfo.Coordinate);
+                        interop.m_index_valid = (byte)(info.AddSubBlockInfo.MindexValid ? 1 : 0);
+                        if (info.AddSubBlockInfo.MindexValid)
                         {
-                            addSubBlockInfoInterop.data = new IntPtr(dataPtr);
-                            addSubBlockInfoInterop.size_data = (uint)addSubBlockData.BitmapData.Length;
-                            addSubBlockInfoInterop.stride = addSubBlockInfoUncompressed.Stride;
-                            addSubBlockInfoInterop.metadata = new IntPtr(metadataPtr);
-                            addSubBlockInfoInterop.size_metadata = (uint)addSubBlockData.Metadata.Length;
-                            addSubBlockInfoInterop.attachment = new IntPtr(attachmentPtr);
-                            addSubBlockInfoInterop.size_attachment = (uint)addSubBlockData.Attachment.Length;
-                            returnCode = this.writerAddSubBlock(writerHandle, &addSubBlockInfoInterop, null);
+                            interop.m_index = info.AddSubBlockInfo.Mindex;
                         }
-                    }
-                }
 
-                this.ThrowIfError(returnCode);
+                        interop.x = info.AddSubBlockInfo.X;
+                        interop.y = info.AddSubBlockInfo.Y;
+                        interop.logical_width = info.AddSubBlockInfo.LogicalWidth;
+                        interop.logical_height = info.AddSubBlockInfo.LogicalHeight;
+                        interop.physical_width = info.AddSubBlockInfo.PhysicalWidth;
+                        interop.physical_height = info.AddSubBlockInfo.PhysicalHeight;
+                        interop.pixel_type = (int)info.AddSubBlockInfo.PixelType;
+                        interop.compression_mode_raw = 0;    // TOD(JBL): need to define compression-modes - somehow, somewhere
+                        interop.data = dataAddress;
+                        interop.size_data = bitmapSize;
+                        interop.stride = info.Stride;
+                        interop.metadata = metadataAddress;
+                        interop.size_metadata = metadataSize;
+                        interop.attachment = attachmentAddress;
+                        interop.size_attachment = attachmentSize;
+                        return this.writerAddSubBlock(writerHandle, &interop, errorInfoInterop);
+                    });
+                }
             }
         }
 
@@ -1421,49 +1743,47 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void WriterAddSubBlockCompressed(IntPtr writerHandle, in AddSubBlockInfoCompressed addSubBlockInfo, in AddSubBlockData addSubBlockData)
         {
             this.ThrowIfNotInitialized();
+            AddSubBlockInfoCompressed info = addSubBlockInfo;
+            uint bitmapSize = (uint)addSubBlockData.BitmapData.Length;
+            uint metadataSize = (uint)addSubBlockData.Metadata.Length;
+            uint attachmentSize = (uint)addSubBlockData.Attachment.Length;
             unsafe
             {
-                AddSubBlockInfoInterop addSubBlockInfoInterop = default(AddSubBlockInfoInterop);
-                addSubBlockInfoInterop.coordinate = LibCziApiInterop.ToCoordinateInterop(addSubBlockInfo.AddSubBlockInfo.Coordinate);
-                if (addSubBlockInfo.AddSubBlockInfo.MindexValid)
-                {
-                    addSubBlockInfoInterop.m_index_valid = 1;
-                    addSubBlockInfoInterop.m_index = addSubBlockInfo.AddSubBlockInfo.Mindex;
-                }
-                else
-                {
-                    addSubBlockInfoInterop.m_index_valid = 0;
-                }
-
-                addSubBlockInfoInterop.x = addSubBlockInfo.AddSubBlockInfo.X;
-                addSubBlockInfoInterop.y = addSubBlockInfo.AddSubBlockInfo.Y;
-                addSubBlockInfoInterop.logical_width = addSubBlockInfo.AddSubBlockInfo.LogicalWidth;
-                addSubBlockInfoInterop.logical_height = addSubBlockInfo.AddSubBlockInfo.LogicalHeight;
-                addSubBlockInfoInterop.physical_width = addSubBlockInfo.AddSubBlockInfo.PhysicalWidth;
-                addSubBlockInfoInterop.physical_height = addSubBlockInfo.AddSubBlockInfo.PhysicalHeight;
-                addSubBlockInfoInterop.pixel_type = (int)addSubBlockInfo.AddSubBlockInfo.PixelType;
-                addSubBlockInfoInterop.compression_mode_raw = addSubBlockInfo.CompressionMode;
-
-                int returnCode;
                 fixed (byte* dataPtr = addSubBlockData.BitmapData)
+                fixed (byte* metadataPtr = addSubBlockData.Metadata)
+                fixed (byte* attachmentPtr = addSubBlockData.Attachment)
                 {
-                    fixed (byte* metadataPtr = addSubBlockData.Metadata)
+                    IntPtr dataAddress = (IntPtr)dataPtr;
+                    IntPtr metadataAddress = (IntPtr)metadataPtr;
+                    IntPtr attachmentAddress = (IntPtr)attachmentPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                     {
-                        fixed (byte* attachmentPtr = addSubBlockData.Attachment)
+                        AddSubBlockInfoInterop interop = default;
+                        interop.coordinate = LibCziApiInterop.ToCoordinateInterop(info.AddSubBlockInfo.Coordinate);
+                        interop.m_index_valid = (byte)(info.AddSubBlockInfo.MindexValid ? 1 : 0);
+                        if (info.AddSubBlockInfo.MindexValid)
                         {
-                            addSubBlockInfoInterop.data = new IntPtr(dataPtr);
-                            addSubBlockInfoInterop.size_data = (uint)addSubBlockData.BitmapData.Length;
-                            addSubBlockInfoInterop.stride = 0;
-                            addSubBlockInfoInterop.metadata = new IntPtr(metadataPtr);
-                            addSubBlockInfoInterop.size_metadata = (uint)addSubBlockData.Metadata.Length;
-                            addSubBlockInfoInterop.attachment = new IntPtr(attachmentPtr);
-                            addSubBlockInfoInterop.size_attachment = (uint)addSubBlockData.Attachment.Length;
-                            returnCode = this.writerAddSubBlock(writerHandle, &addSubBlockInfoInterop, null);
+                            interop.m_index = info.AddSubBlockInfo.Mindex;
                         }
-                    }
-                }
 
-                this.ThrowIfError(returnCode);
+                        interop.x = info.AddSubBlockInfo.X;
+                        interop.y = info.AddSubBlockInfo.Y;
+                        interop.logical_width = info.AddSubBlockInfo.LogicalWidth;
+                        interop.logical_height = info.AddSubBlockInfo.LogicalHeight;
+                        interop.physical_width = info.AddSubBlockInfo.PhysicalWidth;
+                        interop.physical_height = info.AddSubBlockInfo.PhysicalHeight;
+                        interop.pixel_type = (int)info.AddSubBlockInfo.PixelType;
+                        interop.compression_mode_raw = info.CompressionMode;
+                        interop.data = dataAddress;
+                        interop.size_data = bitmapSize;
+                        interop.stride = 0;
+                        interop.metadata = metadataAddress;
+                        interop.size_metadata = metadataSize;
+                        interop.attachment = attachmentAddress;
+                        interop.size_attachment = attachmentSize;
+                        return this.writerAddSubBlock(writerHandle, &interop, errorInfoInterop);
+                    });
+                }
             }
         }
 
@@ -1476,35 +1796,39 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void WriterAddAttachment(IntPtr writerHandle, in AddAttachmentInfo addAttachmentInfo, Span<byte> attachmentData)
         {
             this.ThrowIfNotInitialized();
-            AddAttachmentInfoInterop addAttachmentInfoInterop = default(AddAttachmentInfoInterop);
+            AddAttachmentInfo info = addAttachmentInfo;
+            byte[] guidBytes = info.Guid.ToByteArray();
+            // Convert to ASCII bytes (non-ASCII characters will be replaced with '?')
+            byte[] contentFileTypeBytes = Encoding.ASCII.GetBytes(info.ContentFileType ?? string.Empty);
+            byte[] nameBytes = Encoding.ASCII.GetBytes(info.Name ?? string.Empty);
+            uint attachmentDataSize = (uint)attachmentData.Length;
             unsafe
             {
-                var guidBytes = addAttachmentInfo.Guid.ToByteArray();
-                for (int i = 0; i < 16; i++)
-                {
-                    addAttachmentInfoInterop.guid[i] = guidBytes[i];
-                }
-
-                // Convert to ASCII bytes (non-ASCII characters will be replaced with '?')
-                Encoding asciiEncoding = Encoding.ASCII;
-                byte[] asciiBytes = asciiEncoding.GetBytes(addAttachmentInfo.ContentFileType ?? string.Empty);
-                for (int i = 0; i < Math.Min(8, asciiBytes.Length); i++)
-                {
-                    addAttachmentInfoInterop.content_file_type[i] = asciiBytes[i];
-                }
-
-                asciiBytes = asciiEncoding.GetBytes(addAttachmentInfo.Name ?? string.Empty);
-                for (int i = 0; i < Math.Min(80, asciiBytes.Length); i++)
-                {
-                    addAttachmentInfoInterop.name[i] = asciiBytes[i];
-                }
-
                 fixed (byte* attachmentDataPtr = attachmentData)
                 {
-                    addAttachmentInfoInterop.attachment_data = new IntPtr(attachmentDataPtr);
-                    addAttachmentInfoInterop.size_attachment_data = (uint)attachmentData.Length;
-                    int returnCode = this.writerAddAttachment(writerHandle, &addAttachmentInfoInterop, null);
-                    this.ThrowIfError(returnCode);
+                    IntPtr attachmentDataAddress = (IntPtr)attachmentDataPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    {
+                        AddAttachmentInfoInterop interop = default;
+                        for (int i = 0; i < guidBytes.Length; i++)
+                        {
+                            interop.guid[i] = guidBytes[i];
+                        }
+
+                        for (int i = 0; i < Math.Min(8, contentFileTypeBytes.Length); i++)
+                        {
+                            interop.content_file_type[i] = contentFileTypeBytes[i];
+                        }
+
+                        for (int i = 0; i < Math.Min(80, nameBytes.Length); i++)
+                        {
+                            interop.name[i] = nameBytes[i];
+                        }
+
+                        interop.attachment_data = attachmentDataAddress;
+                        interop.size_attachment_data = attachmentDataSize;
+                        return this.writerAddAttachment(writerHandle, &interop, errorInfoInterop);
+                    });
                 }
             }
         }
@@ -1517,15 +1841,19 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void WriterWriteMetadata(IntPtr writerHandle, Span<byte> metadata)
         {
             this.ThrowIfNotInitialized();
+            uint metadataSize = (uint)metadata.Length;
             unsafe
             {
                 fixed (byte* metadataPtr = metadata)
                 {
-                    WriteMetadataInfoInterop writerWriteMetadataInfoInterop = default(WriteMetadataInfoInterop);
-                    writerWriteMetadataInfoInterop.size_metadata = (uint)metadata.Length;
-                    writerWriteMetadataInfoInterop.metadata = new IntPtr(metadataPtr);
-                    int returnCode = this.writerWriteMetadata(writerHandle, &writerWriteMetadataInfoInterop, null);
-                    this.ThrowIfError(returnCode);
+                    IntPtr metadataAddress = (IntPtr)metadataPtr;
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                    {
+                        WriteMetadataInfoInterop interop = default;
+                        interop.size_metadata = metadataSize;
+                        interop.metadata = metadataAddress;
+                        return this.writerWriteMetadata(writerHandle, &interop, errorInfoInterop);
+                    });
                 }
             }
         }
@@ -1536,13 +1864,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CreateSingleChannelTileAccessor(IntPtr readerObject)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr accessorHandle = IntPtr.Zero;
-                int returnCode = this.createSingleChannelTileAccessor(readerObject, &accessorHandle, null);
-                this.ThrowIfError(returnCode);
-                return accessorHandle;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr accessorHandle = IntPtr.Zero;
+                    int returnCode = this.createSingleChannelTileAccessor(readerObject, &accessorHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = accessorHandle;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary> Determine the size of the bitmap which will be created for the specified parameters.</summary>
@@ -1553,14 +1891,25 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntSize SingleChannelTileAccessorCalcSize(IntPtr accessorHandle, in IntRect roi, float zoom)
         {
             this.ThrowIfNotInitialized();
+            IntRect roiCopy = roi;
+            IntSize result = default;
             unsafe
             {
-                IntRectInterop roiInterop = new IntRectInterop() { x = roi.X, y = roi.Y, w = roi.Width, h = roi.Height };
-                IntSizeInterop sizeInterop = default;
-                int returnCode = this.singleChannelTileAccessorCalcSize(accessorHandle, &roiInterop, zoom, &sizeInterop, null);
-                this.ThrowIfError(returnCode);
-                return new IntSize(sizeInterop.w, sizeInterop.h);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntRectInterop roiInterop = new IntRectInterop() { x = roiCopy.X, y = roiCopy.Y, w = roiCopy.Width, h = roiCopy.Height };
+                    IntSizeInterop sizeInterop = default;
+                    int returnCode = this.singleChannelTileAccessorCalcSize(accessorHandle, &roiInterop, zoom, &sizeInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new IntSize(sizeInterop.w, sizeInterop.h);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary> Releases the single-channel-tile-accessor object.</summary>
@@ -1568,13 +1917,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseCreateSingleChannelTileAccessor(IntPtr accessorHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.releaseCreateSingleChannelTileAccessor(accessorHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseCreateSingleChannelTileAccessor(accessorHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
 
         /// <summary> Get the tile-composite for the specified parameters.</summary>
@@ -1587,48 +1933,69 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr SingleChannelTileAccessorGet(IntPtr accessorHandle, ICoordinate coordinate, in IntRect roi, float zoomFactor, in AccessorOptions accessorOptions)
         {
             this.ThrowIfNotInitialized();
-            var additionalOptionsJsonUtf8 = AccessorAdditionalOptionsJsonFromPropertyBag(in accessorOptions);
+            IntRect roiCopy = roi;
+            AccessorOptions optionsCopy = accessorOptions;
+            Span<byte> additionalOptionsJsonUtf8 = AccessorAdditionalOptionsJsonFromPropertyBag(in optionsCopy);
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr bitmapHandle = IntPtr.Zero;
-                CoordinateInterop coordinateInterop = LibCziApiInterop.ToCoordinateInterop(coordinate);
-                IntRectInterop roiInterop = new IntRectInterop() { x = roi.X, y = roi.Y, w = roi.Width, h = roi.Height };
-                int returnCode;
                 if (additionalOptionsJsonUtf8.IsEmpty)
                 {
-                    AccessorOptionsInterop accessorOptionsInterop = new AccessorOptionsInterop()
+                    this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                     {
-                        back_ground_color_r = accessorOptions.BackGroundColorR,
-                        back_ground_color_g = accessorOptions.BackGroundColorG,
-                        back_ground_color_b = accessorOptions.BackGroundColorB,
-                        sort_by_m = accessorOptions.SortByM,
-                        use_visibility_check_optimization = accessorOptions.UseVisibilityCheckOptimization,
-                        additional_parameters = IntPtr.Zero,
-                    };
+                        CoordinateInterop coordinateInterop = LibCziApiInterop.ToCoordinateInterop(coordinate);
+                        IntRectInterop roiInterop = new IntRectInterop() { x = roiCopy.X, y = roiCopy.Y, w = roiCopy.Width, h = roiCopy.Height };
+                        AccessorOptionsInterop accessorOptionsInterop = new AccessorOptionsInterop()
+                        {
+                            back_ground_color_r = optionsCopy.BackGroundColorR,
+                            back_ground_color_g = optionsCopy.BackGroundColorG,
+                            back_ground_color_b = optionsCopy.BackGroundColorB,
+                            sort_by_m = optionsCopy.SortByM,
+                            use_visibility_check_optimization = optionsCopy.UseVisibilityCheckOptimization,
+                            additional_parameters = IntPtr.Zero,
+                        };
+                        IntPtr bitmapHandle = IntPtr.Zero;
+                        int returnCode = this.singleChannelTileAccessorGet(accessorHandle, &coordinateInterop, &roiInterop, zoomFactor, &accessorOptionsInterop, &bitmapHandle, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = bitmapHandle;
+                        }
 
-                    returnCode = this.singleChannelTileAccessorGet(accessorHandle, &coordinateInterop, &roiInterop, zoomFactor, &accessorOptionsInterop, &bitmapHandle, null);
+                        return returnCode;
+                    });
                 }
                 else
                 {
                     fixed (byte* pointerAdditionalOptionsJson = additionalOptionsJsonUtf8)
                     {
-                        AccessorOptionsInterop accessorOptionsInterop = new AccessorOptionsInterop()
+                        IntPtr additionalOptionsAddress = (IntPtr)pointerAdditionalOptionsJson;
+                        this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                         {
-                            back_ground_color_r = accessorOptions.BackGroundColorR,
-                            back_ground_color_g = accessorOptions.BackGroundColorG,
-                            back_ground_color_b = accessorOptions.BackGroundColorB,
-                            sort_by_m = accessorOptions.SortByM,
-                            use_visibility_check_optimization = accessorOptions.UseVisibilityCheckOptimization,
-                            additional_parameters = new IntPtr(pointerAdditionalOptionsJson),
-                        };
+                            CoordinateInterop coordinateInterop = LibCziApiInterop.ToCoordinateInterop(coordinate);
+                            IntRectInterop roiInterop = new IntRectInterop() { x = roiCopy.X, y = roiCopy.Y, w = roiCopy.Width, h = roiCopy.Height };
+                            AccessorOptionsInterop accessorOptionsInterop = new AccessorOptionsInterop()
+                            {
+                                back_ground_color_r = optionsCopy.BackGroundColorR,
+                                back_ground_color_g = optionsCopy.BackGroundColorG,
+                                back_ground_color_b = optionsCopy.BackGroundColorB,
+                                sort_by_m = optionsCopy.SortByM,
+                                use_visibility_check_optimization = optionsCopy.UseVisibilityCheckOptimization,
+                                additional_parameters = additionalOptionsAddress,
+                            };
+                            IntPtr bitmapHandle = IntPtr.Zero;
+                            int returnCode = this.singleChannelTileAccessorGet(accessorHandle, &coordinateInterop, &roiInterop, zoomFactor, &accessorOptionsInterop, &bitmapHandle, errorInfoInterop);
+                            if (returnCode == LibCziApiSuccess)
+                            {
+                                result = bitmapHandle;
+                            }
 
-                        returnCode = this.singleChannelTileAccessorGet(accessorHandle, &coordinateInterop, &roiInterop, zoomFactor, &accessorOptionsInterop, &bitmapHandle, null);
+                            return returnCode;
+                        });
                     }
                 }
-
-                this.ThrowIfError(returnCode);
-                return bitmapHandle;
             }
+
+            return result;
         }
 
         /// <summary> Construct a multi-channel-composition-channel-info structure.</summary>
@@ -1639,45 +2006,55 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public MultiChannelCompositionChannelInfo CompositorFillOutCompositionChannelInfo(IntPtr displaySettingsHandle, int channelIndex, bool sixteenOrEightBitLut)
         {
             this.ThrowIfNotInitialized();
+            MultiChannelCompositionChannelInfo result = default;
             unsafe
             {
-                CompositionChannelInfoInterop channelInfoInterop = default(CompositionChannelInfoInterop);
-                try
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    int returnCode = this.compositorFillOutCompositionChannelInfoInterop(
-                        displaySettingsHandle,
-                        channelIndex,
-                        sixteenOrEightBitLut,
-                        &channelInfoInterop,
-                        null);
-                    this.ThrowIfError(returnCode);
-                    byte[] lutData = null;
-                    if (channelInfoInterop.look_up_table_element_count > 0 && channelInfoInterop.ptr_look_up_table != IntPtr.Zero)
+                    CompositionChannelInfoInterop channelInfoInterop = default;
+                    try
                     {
-                        lutData = new byte[channelInfoInterop.look_up_table_element_count];
-                        Marshal.Copy(channelInfoInterop.ptr_look_up_table, lutData, 0, channelInfoInterop.look_up_table_element_count);
-                    }
+                        int returnCode = this.compositorFillOutCompositionChannelInfoInterop(
+                            displaySettingsHandle,
+                            channelIndex,
+                            sixteenOrEightBitLut,
+                            &channelInfoInterop,
+                            errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            byte[] lutData = null;
+                            if (channelInfoInterop.look_up_table_element_count > 0 && channelInfoInterop.ptr_look_up_table != IntPtr.Zero)
+                            {
+                                lutData = new byte[channelInfoInterop.look_up_table_element_count];
+                                Marshal.Copy(channelInfoInterop.ptr_look_up_table, lutData, 0, channelInfoInterop.look_up_table_element_count);
+                            }
 
-                    return new MultiChannelCompositionChannelInfo()
-                    {
-                        Weight = channelInfoInterop.weight,
-                        BlackPoint = channelInfoInterop.black_point,
-                        WhitePoint = channelInfoInterop.white_point,
-                        EnableTinting = channelInfoInterop.enable_tinting,
-                        TintingColor = channelInfoInterop.enable_tinting
-                            ? new Rgb24Color(channelInfoInterop.tinting_color_r, channelInfoInterop.tinting_color_g, channelInfoInterop.tinting_color_b)
-                            : Rgb24Color.Black,
-                        LookupTable = lutData,
-                    };
-                }
-                finally
-                {
-                    if (channelInfoInterop.look_up_table_element_count > 0 && channelInfoInterop.ptr_look_up_table != IntPtr.Zero)
-                    {
-                        this.libCziFree(channelInfoInterop.ptr_look_up_table);
+                            result = new MultiChannelCompositionChannelInfo()
+                            {
+                                Weight = channelInfoInterop.weight,
+                                BlackPoint = channelInfoInterop.black_point,
+                                WhitePoint = channelInfoInterop.white_point,
+                                EnableTinting = channelInfoInterop.enable_tinting,
+                                TintingColor = channelInfoInterop.enable_tinting
+                                    ? new Rgb24Color(channelInfoInterop.tinting_color_r, channelInfoInterop.tinting_color_g, channelInfoInterop.tinting_color_b)
+                                    : Rgb24Color.Black,
+                                LookupTable = lutData,
+                            };
+                        }
+
+                        return returnCode;
                     }
-                }
+                    finally
+                    {
+                        if (channelInfoInterop.look_up_table_element_count > 0 && channelInfoInterop.ptr_look_up_table != IntPtr.Zero)
+                        {
+                            this.libCziFree(channelInfoInterop.ptr_look_up_table);
+                        }
+                    }
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -1750,14 +2127,25 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
                     {
                         fixed (CompositionChannelInfoInterop* compositionChannelsInteropPtr = channelInfos)
                         {
+                            IntPtr bitmapHandlesAddress = (IntPtr)bitmapHandlesPtr;
+                            IntPtr compositionChannelsAddress = (IntPtr)compositionChannelsInteropPtr;
                             IntPtr resultBitmapHandle = IntPtr.Zero;
-                            int returnValue = this.compositorDoMultiChannelComposition(
-                                actualNumberOfChannels,
-                                bitmapHandlesPtr,
-                                compositionChannelsInteropPtr,
-                                &resultBitmapHandle,
-                                null);
-                            this.ThrowIfError(returnValue);
+                            this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                            {
+                                IntPtr createdBitmapHandle = IntPtr.Zero;
+                                int returnCode = this.compositorDoMultiChannelComposition(
+                                    actualNumberOfChannels,
+                                    (IntPtr*)bitmapHandlesAddress,
+                                    (CompositionChannelInfoInterop*)compositionChannelsAddress,
+                                    &createdBitmapHandle,
+                                    errorInfoInterop);
+                                if (returnCode == LibCziApiSuccess)
+                                {
+                                    resultBitmapHandle = createdBitmapHandle;
+                                }
+
+                                return returnCode;
+                            });
                             return resultBitmapHandle;
                         }
                     }
@@ -1779,13 +2167,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseCziDocumentInfo(IntPtr cziDocumentHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.releaseCziDocumentInfo(cziDocumentHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseCziDocumentInfo(cziDocumentHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
 
         /// <summary> Retrieve the scaling information.</summary>
@@ -1794,13 +2179,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public ScalingInfo CziDocumentInfoGetScalingInfo(IntPtr cziDocumentHandle)
         {
             this.ThrowIfNotInitialized();
+            ScalingInfo result = default;
             unsafe
             {
-                ScalingInfoInterop scalingInfoInterop = default(ScalingInfoInterop);
-                int returnCode = this.cziDocumentInfoGetScalingInfo(cziDocumentHandle, &scalingInfoInterop, null);
-                this.ThrowIfError(returnCode);
-                return new ScalingInfo(scalingInfoInterop.scale_x, scalingInfoInterop.scale_y, scalingInfoInterop.scale_z);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    ScalingInfoInterop scalingInfoInterop = default;
+                    int returnCode = this.cziDocumentInfoGetScalingInfo(cziDocumentHandle, &scalingInfoInterop, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = new ScalingInfo(scalingInfoInterop.scale_x, scalingInfoInterop.scale_y, scalingInfoInterop.scale_z);
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary> Get "general info", formatted  as JSON.</summary>
@@ -1809,20 +2204,30 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public string CziDocumentInfoGetGeneralDocumentInfoAsJson(IntPtr cziDocumentInfoHandle)
         {
             this.ThrowIfNotInitialized();
-            IntPtr generalDocumentInfoAsJson = IntPtr.Zero;
-            try
+            string result = null;
+            unsafe
             {
-                unsafe
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    int returnCode = this.cziDocumentInfoGetGeneralDocumentInfo(cziDocumentInfoHandle, &generalDocumentInfoAsJson, null);
-                    this.ThrowIfError(returnCode);
-                    return NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminated(generalDocumentInfoAsJson);
-                }
+                    IntPtr generalDocumentInfoAsJson = IntPtr.Zero;
+                    try
+                    {
+                        int returnCode = this.cziDocumentInfoGetGeneralDocumentInfo(cziDocumentInfoHandle, &generalDocumentInfoAsJson, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminated(generalDocumentInfoAsJson);
+                        }
+
+                        return returnCode;
+                    }
+                    finally
+                    {
+                        this.libCziFree(generalDocumentInfoAsJson);
+                    }
+                });
             }
-            finally
-            {
-                this.libCziFree(generalDocumentInfoAsJson);
-            }
+
+            return result;
         }
 
         /// <summary> Get the set of dimensions for which there is dimension-info available.</summary>
@@ -1831,39 +2236,43 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public DimensionIndex[] CziDocumentInfoGetAvailableDimensions(IntPtr cziDocumentInfoHandle)
         {
             this.ThrowIfNotInitialized();
+            DimensionIndex[] result = Array.Empty<DimensionIndex>();
             unsafe
             {
-                // Allocate an array on the stack with DimensionIndex.MaxDimensionIndex + 1 elements.
-                // (Note that the array we allocate here is large enough to hold all possible cases, so
-                //  we do not deal with the case of the buffer being too small)
-                int count = (int)DimensionIndex.MaxDimensionIndex + 1;
-                uint* dimensionIndexArray = stackalloc uint[count];
-                int returnCode = this.cziDocumentInfoGetAvailableDimension(cziDocumentInfoHandle, (uint)count, dimensionIndexArray, null);
-                this.ThrowIfError(returnCode);
-
-                int countOfDimensions = 0;
-                for (; countOfDimensions < count; countOfDimensions++)
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    if (dimensionIndexArray[countOfDimensions] == (uint)DimensionIndex.Invalid)
+                    // Allocate an array on the stack with DimensionIndex.MaxDimensionIndex + 1 elements.
+                    // (Note that the array we allocate here is large enough to hold all possible cases, so
+                    //  we do not deal with the case of the buffer being too small)
+                    int count = (int)DimensionIndex.MaxDimensionIndex + 1;
+                    uint* dimensionIndexArray = stackalloc uint[count];
+                    int returnCode = this.cziDocumentInfoGetAvailableDimension(cziDocumentInfoHandle, (uint)count, dimensionIndexArray, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
                     {
-                        break;
+                        int countOfDimensions = 0;
+                        for (; countOfDimensions < count; countOfDimensions++)
+                        {
+                            if (dimensionIndexArray[countOfDimensions] == (uint)DimensionIndex.Invalid)
+                            {
+                                break;
+                            }
+                        }
+
+                        // Allocate an array on the heap and copy the elements from the stack-allocated array
+                        DimensionIndex[] dimensionIndices = new DimensionIndex[countOfDimensions];
+                        for (int i = 0; i < countOfDimensions; i++)
+                        {
+                            dimensionIndices[i] = (DimensionIndex)dimensionIndexArray[i];
+                        }
+
+                        result = dimensionIndices;
                     }
-                }
 
-                if (countOfDimensions == 0)
-                {
-                    return Array.Empty<DimensionIndex>();
-                }
-
-                // Allocate an array on the heap and copy the elements from the stack-allocated array
-                DimensionIndex[] dimensionIndices = new DimensionIndex[countOfDimensions];
-                for (int i = 0; i < countOfDimensions; i++)
-                {
-                    dimensionIndices[i] = (DimensionIndex)dimensionIndexArray[i];
-                }
-
-                return dimensionIndices;
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary> Create a display-settings-object (and return a handle for it).</summary>
@@ -1872,13 +2281,23 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public IntPtr CziDocumentInfoGetDisplaySettings(IntPtr cziDocumentHandle)
         {
             this.ThrowIfNotInitialized();
+            IntPtr result = IntPtr.Zero;
             unsafe
             {
-                IntPtr displaySettingsHandle;
-                int returnCode = this.cziDocumentInfoGetDisplaySettings(cziDocumentHandle, &displaySettingsHandle, null);
-                this.ThrowIfError(returnCode);
-                return displaySettingsHandle;
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
+                {
+                    IntPtr displaySettingsHandle = IntPtr.Zero;
+                    int returnCode = this.cziDocumentInfoGetDisplaySettings(cziDocumentHandle, &displaySettingsHandle, errorInfoInterop);
+                    if (returnCode == LibCziApiSuccess)
+                    {
+                        result = displaySettingsHandle;
+                    }
+
+                    return returnCode;
+                });
             }
+
+            return result;
         }
 
         /// <summary>
@@ -1892,20 +2311,30 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public string CziDocumentInfoGetDimensionInfo(IntPtr cziDocumentHandle, DimensionIndex dimensionIndex)
         {
             this.ThrowIfNotInitialized();
-            IntPtr dimensionInfoAsJson = IntPtr.Zero;
-            try
+            string result = null;
+            unsafe
             {
-                unsafe
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop =>
                 {
-                    int returnCode = this.cziDocumentInfoGetDimensionInfo(cziDocumentHandle, (uint)dimensionIndex, &dimensionInfoAsJson, null);
-                    this.ThrowIfError(returnCode);
-                    return NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminated(dimensionInfoAsJson);
-                }
+                    IntPtr dimensionInfoAsJson = IntPtr.Zero;
+                    try
+                    {
+                        int returnCode = this.cziDocumentInfoGetDimensionInfo(cziDocumentHandle, (uint)dimensionIndex, &dimensionInfoAsJson, errorInfoInterop);
+                        if (returnCode == LibCziApiSuccess)
+                        {
+                            result = NativeLibraryUtils.ConvertFromUtf8IntPtrZeroTerminated(dimensionInfoAsJson);
+                        }
+
+                        return returnCode;
+                    }
+                    finally
+                    {
+                        this.libCziFree(dimensionInfoAsJson);
+                    }
+                });
             }
-            finally
-            {
-                this.libCziFree(dimensionInfoAsJson);
-            }
+
+            return result;
         }
 
         /// <summary>
@@ -1915,13 +2344,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         public void ReleaseDisplaySettings(IntPtr displaySettingsHandle)
         {
             this.ThrowIfNotInitialized();
-            int returnCode;
             unsafe
             {
-                returnCode = this.releaseDisplaySettings(displaySettingsHandle, null);
+                this.CallLibCZIApiWithErrorInfo(errorInfoInterop => this.releaseDisplaySettings(displaySettingsHandle, errorInfoInterop));
             }
-
-            this.ThrowIfError(returnCode);
         }
     }
 
@@ -2952,12 +3378,26 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
             throw exception;
         }
 
-        private class InputStreamData
+        private abstract class ExternalStreamData
+        {
+            private int gcHandleReleased;
+
+            public void ReleaseGCHandle(IntPtr gcHandlePointer)
+            {
+                // Creation failure and native wrapper destruction can both try to release this handle.
+                if (System.Threading.Interlocked.Exchange(ref this.gcHandleReleased, 1) == 0)
+                {
+                    GCHandle.FromIntPtr(gcHandlePointer).Free();
+                }
+            }
+        }
+
+        private class InputStreamData : ExternalStreamData
         {
             public IExternalInputStream ExternalInputStream { get; set; }
         }
 
-        private class OutputStreamData
+        private class OutputStreamData : ExternalStreamData
         {
             public IExternalOutputStream ExternalOutputStream { get; set; }
         }
@@ -3087,18 +3527,28 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
 
         private static void CloseInputStreamFunctionCallback(IntPtr opaqueHandle1, IntPtr opaqueHandle2)
         {
-            var gcHandle = GCHandle.FromIntPtr(opaqueHandle1);
-            InputStreamData inputStreamData = (InputStreamData)gcHandle.Target;
-            inputStreamData.ExternalInputStream.Dispose();
-            gcHandle.Free();
+            InputStreamData inputStreamData = (InputStreamData)GCHandle.FromIntPtr(opaqueHandle1).Target;
+            try
+            {
+                inputStreamData.ExternalInputStream.Dispose();
+            }
+            finally
+            {
+                inputStreamData.ReleaseGCHandle(opaqueHandle1);
+            }
         }
 
         private static void CloseOutputStreamFunctionCallback(IntPtr opaqueHandle1, IntPtr opaqueHandle2)
         {
-            var gcHandle = GCHandle.FromIntPtr(opaqueHandle1);
-            OutputStreamData outputStreamData = (OutputStreamData)gcHandle.Target;
-            outputStreamData.ExternalOutputStream.Dispose();
-            gcHandle.Free();
+            OutputStreamData outputStreamData = (OutputStreamData)GCHandle.FromIntPtr(opaqueHandle1).Target;
+            try
+            {
+                outputStreamData.ExternalOutputStream.Dispose();
+            }
+            finally
+            {
+                outputStreamData.ReleaseGCHandle(opaqueHandle1);
+            }
         }
     }
 }

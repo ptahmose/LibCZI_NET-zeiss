@@ -35,7 +35,7 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
         [Fact]
         public void AllocateMemoryExpectException()
         {
-            IntPtr ptr = LibCziApiInterop.Instance.AllocateMemory(ulong.MaxValue);
+            Assert.Throws<LibCziException>(() => LibCziApiInterop.Instance.AllocateMemory(ulong.MaxValue));
         }
     }
 }
