@@ -2582,10 +2582,10 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
         private unsafe delegate int ReleaseAttachmentDelegate(IntPtr attachmentObjectHandle, ErrorInfoInterop* errorInfoInterop);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private unsafe delegate int CreateOutputStreamForFileWideDelegate(IntPtr filenameWide, bool overwrite, IntPtr* outputStreamObject, ErrorInfoInterop* errorInfoInterop);
+        private unsafe delegate int CreateOutputStreamForFileWideDelegate(IntPtr filenameWide, [MarshalAs(UnmanagedType.I1)] bool overwrite, IntPtr* outputStreamObject, ErrorInfoInterop* errorInfoInterop);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private unsafe delegate int CreateOutputStreamForFileUtf8Delegate(IntPtr filenameUtf8, bool overwrite, IntPtr* outputStreamObject, ErrorInfoInterop* errorInfoInterop);
+        private unsafe delegate int CreateOutputStreamForFileUtf8Delegate(IntPtr filenameUtf8, [MarshalAs(UnmanagedType.I1)] bool overwrite, IntPtr* outputStreamObject, ErrorInfoInterop* errorInfoInterop);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private unsafe delegate int CreateOutputStreamForExternalDelegate(ExternalOutputStreamStructInterop* externalOutputStreamStructInterop, IntPtr* outputStreamObject, ErrorInfoInterop* errorInfoInterop);
@@ -2628,7 +2628,7 @@ namespace Zeiss.Micro.LibCzi.Net.Interop
 
         // --- Compositor functions ---
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private unsafe delegate int CompositorFillOutCompositionChannelInfoInteropDelegate(IntPtr displaySettingsObject, int channelIndex, bool sixteenOrEightBitsLut, CompositionChannelInfoInterop* channelInfoInterop, ErrorInfoInterop* errorInfoInterop);
+        private unsafe delegate int CompositorFillOutCompositionChannelInfoInteropDelegate(IntPtr displaySettingsObject, int channelIndex, [MarshalAs(UnmanagedType.I1)] bool sixteenOrEightBitsLut, CompositionChannelInfoInterop* channelInfoInterop, ErrorInfoInterop* errorInfoInterop);
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private unsafe delegate int CompositorDoMultiChannelCompositionDelegate(int channelCount, IntPtr* sourceBitmaps, CompositionChannelInfoInterop* channelInfoInterop, IntPtr* bitmapObject, ErrorInfoInterop* errorInfoInterop);
