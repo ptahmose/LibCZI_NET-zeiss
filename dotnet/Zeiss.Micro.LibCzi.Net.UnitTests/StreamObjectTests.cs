@@ -8,6 +8,7 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
     using Interop;
     using System;
     using System.Collections.Generic;
+    using System.IO;
     using System.Linq;
     using Xunit;
     using Xunit.Abstractions;
@@ -25,6 +26,35 @@ namespace Zeiss.Micro.LibCzi.Net.UnitTests
             this.output = output;
         }
 
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CreateOutputStreamForExistingFileHonorsOverwrite(bool useFilenameMethod)
+        {
+            // This is an integration test: it checks overwrite behavior across the managed/native
+            // boundary and the filesystem. A temporary file makes both flag values safe to test.
+            string filename = Path.Combine(Path.GetTempPath(), $"libczi-{Guid.NewGuid():N}.tmp");
+            byte[] originalContents = { 1, 2, 3 };
+            Func<string, bool, IntPtr> createStream = useFilenameMethod
+                ? LibCziApiInterop.Instance.CreateOutputStreamForFilename
+                : LibCziApiInterop.Instance.CreateOutputStreamForFile;
+
+            try
+            {
+                File.WriteAllBytes(filename, originalContents);
+                Assert.Throws<LibCziException>(() => createStream(filename, false));
+                Assert.Equal(originalContents, File.ReadAllBytes(filename));
+
+                IntPtr handle = createStream(filename, true);
+                Assert.NotEqual(IntPtr.Zero, handle);
+                LibCziApiInterop.Instance.ReleaseOutputStream(handle);
+            }
+            finally
+            {
+                File.Delete(filename);
+            }
+        }
 
         [Fact]
         public void EnumerateInputStreamClassesTest()
